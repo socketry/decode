@@ -41,6 +41,53 @@ describe Decode::Languages do
 				expect(reference.language.name).to be == "ruby"
 			end
 		end
+		
+		with "without a language name" do
+			let(:default_language) {Decode::Language::Ruby.new}
+			let(:reference) {languages.parse_reference(" Foo::Bar", default_language: default_language)}
+			
+			it "uses the default language" do
+				expect(reference).to be_a Decode::Language::Ruby::Reference
+				
+				expect(reference.identifier).to be == "Foo::Bar"
+				expect(reference.language).to be_equal(default_language)
+			end
+		end
+		
+		with "without a default language" do
+			it "returns nil for a bare identifier" do
+				expect(languages.parse_reference("Foo::Bar")).to be_nil
+			end
+			
+			it "returns nil when no language name is given" do
+				expect(languages.parse_reference(" Foo::Bar")).to be_nil
+			end
+		end
+		
+		with "with an unknown language when frozen" do
+			it "uses the default language" do
+				languages.freeze
+				default_language = Decode::Language::Ruby.new
+				
+				reference = languages.parse_reference("c foo", default_language: default_language)
+				
+				expect(reference.identifier).to be == "foo"
+				expect(reference.language).to be_equal(default_language)
+			end
+		end
+	end
+	
+	with "#source_for" do
+		it "returns a source for supported extensions" do
+			source = languages.source_for("example.rb")
+			
+			expect(source).to be_a(Decode::Source)
+			expect(source.language.name).to be == "ruby"
+		end
+		
+		it "returns nil for unsupported extensions" do
+			expect(languages.source_for("example.c")).to be_nil
+		end
 	end
 	
 	with "#freeze" do
