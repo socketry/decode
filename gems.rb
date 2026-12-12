@@ -9,6 +9,7 @@ gemspec
 
 group :maintenance, optional: true do
 	gem "bake-gem"
+	gem "bake-gem-github", ">= 0.7"
 	gem "bake-modernize"
 	gem "bake-releases"
 	
