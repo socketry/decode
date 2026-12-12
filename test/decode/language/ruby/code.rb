@@ -32,6 +32,34 @@ describe Decode::Language::Ruby do
 		expect(rewriter.apply.join).to be(:include?, "[Tuple]([String], [Integer])")
 	end
 	
+	with "calls on constant paths" do
+		let(:path) {File.expand_path(".fixtures/references.rb", __dir__)}
+		
+		def extract(text)
+			index.update([path])
+			
+			language.code_for(text, index).extract
+		end
+		
+		def links(text)
+			extract(text).map do |match|
+				[text[match.range], match.definition.qualified_name]
+			end
+		end
+		
+		it "links a call on a nested constant" do
+			expect(links("Outer::Inner.build")).to be == [["build", "Outer::Inner.build"]]
+		end
+		
+		it "links a call on a top level constant" do
+			expect(links("::Outer::Inner.build")).to be == [["build", "Outer::Inner.build"]]
+		end
+		
+		it "ignores calls which can't be found in the index" do
+			expect(extract("::Outer.missing")).to be == []
+		end
+	end
+	
 	with "calls on receivers which can't be resolved to a reference" do
 		def extract(text)
 			index.update([path])
