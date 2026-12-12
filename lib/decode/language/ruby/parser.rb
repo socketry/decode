@@ -57,7 +57,7 @@ module Decode
 					return enum_for(:definitions_for, source) unless block_given?
 					
 					result = self.parse_source(source)
-					result.attach_comments!
+					attach_comments(result)
 					
 					# Pass the source to walk_definitions for location tracking
 					source = source.is_a?(Source) ? source : nil
@@ -70,8 +70,9 @@ module Decode
 				# @parameter source [Source?] The source file for location tracking.
 				def walk_definitions(node, parent = nil, source = nil, &block)
 					# Check for scope definitions from comments
-					if node.comments.any?
-						parent = scope_for(comments_for(node), parent, &block) || parent
+					comments = comments_for(node)
+					if comments.any?
+						parent = scope_for(comments, parent, &block) || parent
 					end
 					
 					case node.type
@@ -367,42 +368,59 @@ module Decode
 				
 				private
 				
-				# Extract clean comment text from a node by removing leading # symbols and whitespace.
-				# Only returns comments that directly precede the node (i.e., are adjacent to it).
-				# @parameter node [Node] The AST node with comments.
-				# Extract comments that directly precede a node.
+				# Associate standalone (non-trailing) comments with the nodes they document.
+				#
+				# Each block of comments is owned by the outermost node starting on the following line. This works with both Prism 1.x and 2.x, which removed `ParseResult#attach_comments!`.
+				#
+				# @parameter result [untyped] The Prism parse result.
+				def attach_comments(result)
+					@comments = {} #: Hash[Integer, untyped]
+					@comment_owners = {} #: Hash[Integer, untyped]
+					
+					result.comments.each do |comment|
+						# Trailing comments (e.g. `foo # bar`) never document the following line:
+						next if comment.trailing?
+						
+						@comments[comment.location.start_line] = comment
+					end
+					
+					assign_comment_owners(result.value)
+				end
+				
+				# Pre-order walk, so the outermost node starting on a given line claims the comments preceding it.
+				# @parameter node [untyped] The syntax tree node.
+				def assign_comment_owners(node)
+					unless node.type == :program_node || node.type == :statements_node
+						line = node.location.start_line
+						
+						if @comments.key?(line - 1)
+							@comment_owners[line] ||= node
+						end
+					end
+					
+					node.compact_child_nodes.each do |child|
+						assign_comment_owners(child)
+					end
+				end
+				
+				# Extract comments that directly precede a node (i.e., are on consecutive lines immediately before it), removing leading # symbols and whitespace.
 				# @parameter node [untyped] The syntax tree node.
 				# @returns [Array[String]] Array of cleaned comment strings.
 				def comments_for(node)
-					# Find the node's starting line
-					node_start_line = node.location.start_line
+					line = node.location.start_line
 					
-					# Filter comments to only include those that directly precede the node
-					# We work backwards from the line before the node to find consecutive comments
+					return [] unless @comment_owners&.[](line).equal?(node)
+					
 					adjacent_comments = [] #: Array[String]
-					expected_line = node_start_line - 1
+					line -= 1
 					
-					# Process comments in reverse order to work backwards from the node
-					node.comments.reverse_each do |comment|
-						comment_line = comment.location.start_line
-						
-						# If this comment is on the expected line, it's adjacent
-						if comment_line == expected_line
-							adjacent_comments.unshift(comment)
-							expected_line = comment_line - 1
-						elsif comment_line < expected_line
-							# If we hit a comment that's too far back, stop
-							break
-						end
-						# If comment_line > expected_line, skip it (it's not adjacent)
+					while comment = @comments[line]
+						# Remove leading # and optional whitespace:
+						adjacent_comments.unshift(comment.slice.sub(/\A\#\s?/, ""))
+						line -= 1
 					end
 					
-					# Clean and return the adjacent comments
-					adjacent_comments.map do |comment|
-						text = comment.slice
-						# Remove leading # and optional whitespace
-						text.sub(/\A\#\s?/, "")
-					end
+					return adjacent_comments
 				end
 				
 				# Assign a definition to a parent scope.
