@@ -443,9 +443,6 @@ module Decode
       # Get the lexical path of this reference.
       public def lexical_path: () -> untyped
 
-      # Calculate the priority of a definition for matching.
-      public def priority: (String definition, String prefix) -> untyped
-
       # Find the best matching definition from a list.
       public def best: (Array[Definition] definitions) -> Definition?
 
@@ -481,30 +478,6 @@ module Decode
 
         # Generate a long form representation of the attribute.
         public def long_form: () -> untyped
-      end
-
-      # A Ruby-specific block which might carry other definitions.
-      class Block < Definition
-        # A block can sometimes be a container for other definitions.
-        public def container?: () -> bool
-
-        # Generate a nested name for the block.
-        public def nested_name: () -> untyped
-
-        # The short form of the block.
-        # e.g. `foo`.
-        public def short_form: () -> untyped
-
-        # The long form of the block.
-        # e.g. `foo(:bar)`.
-        public def long_form: () -> untyped
-
-        # The fully qualified name of the block.
-        # e.g. `::Barnyard::foo`.
-        public def qualified_form: () -> untyped
-
-        # Convert the block to a different kind of definition.
-        public def convert: (Symbol kind) -> untyped
       end
 
       # A Ruby-specific block which might carry other definitions.
@@ -560,8 +533,6 @@ module Decode
         # The short form of the class.
         # e.g. `class << self`.
         public def short_form: () -> untyped
-
-        private def absolute_path: () -> untyped
       end
 
       # A Ruby-specific block of code.
@@ -642,15 +613,6 @@ module Decode
         public def location: () -> Location?
       end
 
-      # A Ruby-specific function.
-      class Function < Method
-        # Generate a nested name for the function.
-        public def nested_name: () -> untyped
-
-        # The node which contains the function arguments.
-        public def arguments_node: () -> untyped
-      end
-
       # Represents the Ruby language implementation for parsing and analysis.
       class Generic < Language::Generic
         # Get the parser for Ruby source code.
@@ -688,9 +650,6 @@ module Decode
 
         # Override the qualified_name method to handle method name joining correctly
         public def qualified_name: () -> untyped
-
-        # Convert the method to a different kind of definition.
-        public def convert: (Symbol kind) -> untyped
       end
 
       # A Ruby-specific module.
@@ -727,9 +686,6 @@ module Decode
         # Initialize a new Ruby parser.
         public def initialize: (Language::Generic language) -> void
 
-        # Parse the source code using Prism.
-        public def parse_source: (Source source) -> untyped
-
         # Parse the given source object, can be a string or a Source instance.
         private def parse_source: (String | Source source) -> untyped
 
@@ -746,9 +702,6 @@ module Decode
         # Only returns comments that directly precede the node (i.e., are adjacent to it).
         # Extract comments that directly precede a node.
         private def comments_for: (untyped node) -> Array[String]
-
-        # Assign a definition to a parent scope.
-        private def assign_definition: (Definition? parent, Definition definition) -> untyped
 
         # Look up a definition in the parent scope.
         private def lookup_definition: (Definition? parent, Symbol name) -> Definition?
@@ -782,10 +735,10 @@ module Decode
       # An Ruby-specific reference which can be resolved to zero or more definitions.
       class Reference < Language::Reference
         # Create a reference from a constant node.
-        public def self.from_const: (Prism::Node node, Language::Generic language) -> Reference
+        public def self.from_const: (Prism::Node node, Language::Generic language) -> Reference?
 
         # Append a constant node to the path.
-        public def self.append_const: (Prism::Node node, ?Array path) -> Array
+        public def self.append_const: (Prism::Node node, ?Array path) -> Array?
 
         # Split a Ruby identifier into prefix and name components.
         public def split: (String text) -> Array
@@ -824,7 +777,7 @@ module Decode
     public def initialize: () -> void
 
     # Freeze the languages context to prevent further modifications.
-    public def freeze: () -> untyped
+    public def freeze: () -> self
 
     # Add a language to this context.
     public def add: (Language::Generic language) -> self
@@ -1098,9 +1051,6 @@ module Decode
     class Match
       # Initialize a new match.
       public def initialize: (Range range) -> void
-
-      # Apply the match to extract text from source.
-      public def apply: (String source) -> untyped
 
       # Apply the match to the output.
       public def apply: (String output, Rewriter rewriter) -> untyped

@@ -12,17 +12,10 @@ module Decode
 			class Call < Definition
 				# A block can sometimes be a container for other definitions.
 				def container?
-					case block = @node&.block
-					when nil
-						false
-					when Prism::BlockArgumentNode
-						false
-					when Prism::BlockNode
-						# Technically, all block nodes are containers, but we prefer to be opinionated about when we consider them containers:
-						block.opening == "do"
-					else
-						false
-					end
+					# Prism's `CallNode#block` is either nil, a `BlockArgumentNode` (e.g. `&block`), or a `BlockNode`.
+					# Technically, all block nodes are containers, but we prefer to be opinionated about when we consider them containers:
+					block = @node&.block
+					block.is_a?(Prism::BlockNode) && block.opening == "do"
 				end
 				
 				# The short form of the class.

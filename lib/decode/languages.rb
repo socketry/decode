@@ -30,8 +30,9 @@ module Decode
 		attr :extensions
 		
 		# Freeze the languages context to prevent further modifications.
+		# @returns [self]
 		def freeze
-			return unless frozen?
+			return self if frozen?
 			
 			@named.freeze
 			@extensions.freeze

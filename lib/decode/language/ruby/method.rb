@@ -75,19 +75,6 @@ module Decode
 						end
 					end
 				end
-				
-				# Convert the method to a different kind of definition.
-				# @parameter kind [Symbol] The kind to convert to.
-				def convert(kind)
-					case kind
-					when :attribute
-						Attribute.new(@node, @name,
-							comments: @comments, parent: @parent, language: @language
-						)
-					else
-						super
-					end
-				end
 			end
 		end
 	end

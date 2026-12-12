@@ -95,16 +95,6 @@ module Decode
 				def coverage_relevant?
 					false
 				end
-				
-				private
-				
-				def absolute_path
-					if @parent
-						@parent.path
-					else
-						@name.to_s.split("::").map(&:to_sym)
-					end
-				end
 			end
 		end
 	end

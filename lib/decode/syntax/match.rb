@@ -15,12 +15,6 @@ module Decode
 			
 			attr :range
 			
-			# Apply the match to extract text from source.
-			# @parameter source [String] The source text.
-			def apply(source)
-				return source[range]
-			end
-			
 			# Compare matches by their starting position.
 			# @parameter other [Match] The other match to compare.
 			def <=> other
