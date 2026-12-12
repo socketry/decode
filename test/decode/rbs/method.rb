@@ -128,6 +128,13 @@ describe Decode::RBS::Method do
 				expect(function_type.return_type).to be_a(::RBS::Types::Union)
 				expect(function_type.return_type.types).to have_attributes(length: be == 2)
 			end
+			
+			it "has parameters and keyword arguments matching the generated signature" do
+				function_type = rbs_method.to_rbs_ast.overloads.first.method_type.type
+				
+				expect(rbs_method.parameters).to be == function_type.required_positionals
+				expect(rbs_method.keyword_arguments).to be == {required: function_type.required_keywords, optional: function_type.optional_keywords}
+			end
 		end
 	end
 	
@@ -270,6 +277,17 @@ describe Decode::RBS::Method do
 				end
 			end
 			
+			with "method with @yields tag and nested @parameter tags" do
+				let(:comments) {["@yields {|item, index| ...} Each item in the collection", "\t@parameter item [String] The item.", "\t@parameter index [Integer] The index of the item."]}
+				
+				it "extracts block parameters from the nested @parameter tags" do
+					block_type = rbs_method.send(:extract_block_type, definition, nil)
+					
+					expect(block_type.type.required_positionals.map(&:to_s)).to be == ["String item", "Integer index"]
+					expect(block_type.type.return_type.to_s).to be == "void"
+				end
+			end
+			
 			with "method without @yields tag" do
 				it "returns nil when no yields tag" do
 					block_type = rbs_method.send(:extract_block_type, definition, nil)
@@ -296,6 +314,65 @@ describe Decode::RBS::Method do
 					comment = rbs_method.comment
 					expect(comment).to be_nil
 				end
+			end
+		end
+	end
+	
+	with "parsed method definitions" do
+		let(:fixture_path) {File.expand_path(".fixtures/method_parameters.rb", __dir__)}
+		let(:source) {Decode::Source.new(fixture_path, Decode::Language::Ruby.new)}
+		let(:definitions) {source.definitions.to_a}
+		
+		def method_named(name)
+			subject.new(definitions.find{|definition| definition.name == name})
+		end
+		
+		with "every kind of parameter" do
+			let(:rbs_method) {method_named(:process)}
+			let(:function) {rbs_method.to_rbs_ast.overloads.first.method_type.type}
+			
+			it "generates a signature using the documented types" do
+				method_type = rbs_method.to_rbs_ast.overloads.first.method_type
+				
+				expect(method_type.to_s).to be == "(String first, ?Integer second, *Symbol rest, mode: Symbol, ?verbose: bool, **String options) { (String item) -> void } -> Array[String]"
+			end
+			
+			it "has parameters matching the required positionals of the generated signature" do
+				expect(rbs_method.parameters.map(&:to_s)).to be == ["String first"]
+				expect(rbs_method.parameters).to be == function.required_positionals
+			end
+			
+			it "has keyword arguments matching the keywords of the generated signature" do
+				keywords = rbs_method.keyword_arguments
+				
+				expect(keywords[:required].transform_values(&:to_s)).to be == {mode: "Symbol"}
+				expect(keywords[:optional].transform_values(&:to_s)).to be == {verbose: "bool"}
+				expect(keywords[:required]).to be == function.required_keywords
+				expect(keywords[:optional]).to be == function.optional_keywords
+			end
+		end
+		
+		with "anonymous rest parameters" do
+			let(:rbs_method) {method_named(:anything)}
+			
+			it "names the anonymous rest parameter" do
+				function = rbs_method.to_rbs_ast.overloads.first.method_type.type
+				
+				expect(function.rest_positionals.to_s).to be == "untyped args"
+			end
+			
+			it "has no parameters or keyword arguments" do
+				expect(rbs_method.parameters).to be == []
+				expect(rbs_method.keyword_arguments).to be == {required: {}, optional: {}}
+			end
+		end
+		
+		with "documented parameters which the method does not take" do
+			let(:rbs_method) {method_named(:nothing)}
+			
+			it "uses the method definition rather than the documentation" do
+				expect(rbs_method.parameters).to be == []
+				expect(rbs_method.to_rbs_ast.overloads.first.method_type.to_s).to be == "() -> untyped"
 			end
 		end
 	end

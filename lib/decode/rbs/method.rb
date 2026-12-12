@@ -28,10 +28,13 @@ module Decode
 				@signatures ||= extract_signatures
 			end
 			
-			# Extract keyword arguments from the method definition.
-			# @returns [Hash] Hash with :required and :optional keys.
+			# Extract keyword arguments from the method definition, as they appear in the generated signature.
+			# @returns [Hash] Hash with `:required` and `:optional` keys, each mapping keyword names to RBS types.
 			def keyword_arguments
-				@keyword_arguments ||= extract_keyword_arguments(@definition, nil)
+				@keyword_arguments ||= begin
+					function = function_type
+					{required: function.required_keywords, optional: function.optional_keywords}
+				end
 			end
 			
 			# Extract return type from the method definition.
@@ -40,10 +43,10 @@ module Decode
 				@return_type ||= extract_return_type(@definition, nil) || ::RBS::Parser.parse_type("untyped")
 			end
 			
-			# Extract parameters from the method definition.
+			# Extract the required positional parameters from the method definition, as they appear in the generated signature.
 			# @returns [Array] Array of RBS parameter objects.
 			def parameters
-				@parameters ||= extract_parameters(@definition, nil)
+				@parameters ||= function_type.required_positionals
 			end
 			
 			# Convert the method definition to RBS AST
@@ -61,38 +64,12 @@ module Decode
 						)
 					end
 				else
-					return_type = self.return_type
-					
-					# Get parameters using AST-based detection
-					if ast_function = build_function_type_from_ast(@definition, index)
-						method_type = ::RBS::MethodType.new(
-							type_params: [],
-							type: ast_function,
-							block: extract_block_type(@definition, index),
-							location: nil
-						)
-					else
-						# Fall back to documentation-based approach
-						parameters = self.parameters
-						keywords = self.keyword_arguments
-						block_type = extract_block_type(@definition, index)
-						
-						method_type = ::RBS::MethodType.new(
-							type_params: [],
-							type: ::RBS::Types::Function.new(
-								required_positionals: parameters,
-								optional_positionals: [],
-								rest_positionals: nil,
-								trailing_positionals: [],
-								required_keywords: keywords[:required],
-								optional_keywords: keywords[:optional],
-								rest_keywords: nil,
-								return_type: return_type
-							),
-							block: block_type,
-							location: nil
-						)
-					end
+					method_type = ::RBS::MethodType.new(
+						type_params: [],
+						type: function_type(index),
+						block: extract_block_type(@definition, index),
+						location: nil
+					)
 					
 					overloads << ::RBS::AST::Members::MethodDefinition::Overload.new(
 						method_type: method_type,
@@ -252,14 +229,34 @@ module Decode
 				end
 			end
 			
+			# Build the function type used for the generated signature, from the AST if available, otherwise from the documentation.
+			# @parameter index [Index | Nil] The index for context.
+			# @returns [RBS::Types::Function] The function type.
+			def function_type(index = nil)
+				build_function_type_from_ast(@definition, index) || build_function_type_from_documentation(@definition, index)
+			end
+			
+			# Build a function type from `@parameter` and `@option` documentation, for definitions without an AST node.
+			# @parameter definition [Definition] The method definition.
+			# @parameter index [Index | Nil] The index for context.
+			# @returns [RBS::Types::Function] The function type.
+			def build_function_type_from_documentation(definition, index)
+				keywords = extract_keyword_arguments(definition, index)
+				
+				::RBS::Types::Function.new(
+					required_positionals: extract_parameters(definition, index),
+					optional_positionals: [],
+					rest_positionals: nil,
+					trailing_positionals: [],
+					required_keywords: keywords[:required],
+					optional_keywords: keywords[:optional],
+					rest_keywords: nil,
+					return_type: extract_return_type(definition, index) || ::RBS::Parser.parse_type("untyped")
+				)
+			end
+			
 			# Extract parameter types from method documentation.
 			def extract_parameters(definition, index)
-				# Try AST-based extraction first:
-				if ast_params = extract_parameters_from_ast(definition)
-					return ast_params unless ast_params.empty?
-				end
-				
-				# Fall back to documentation-based extraction:
 				documentation = definition.documentation
 				return [] unless documentation
 				
@@ -280,73 +277,8 @@ module Decode
 				end
 			end
 			
-			# Extract parameter information from the Prism AST node.
-			# @parameter definition [Definition] The method definition with AST node.
-			# @returns [Array] Array of RBS parameter objects, or nil if no AST available.
-			def extract_parameters_from_ast(definition)
-				node = definition.node
-				return nil unless node&.respond_to?(:parameters) && node.parameters
-				
-				params = []
-				doc_types = extract_documented_parameter_types(definition)
-				
-				# Handle required positional parameters:
-				if node.parameters.respond_to?(:requireds) && node.parameters.requireds
-					node.parameters.requireds.each do |param|
-						name = param.name
-						type = doc_types[name.to_s] || ::RBS::Parser.parse_type("untyped")
-						
-						params << ::RBS::Types::Function::Param.new(
-							type: type,
-							name: name.to_sym
-						)
-					end
-				end
-				
-				# Handle optional positional parameters (with defaults):
-				if node.parameters.respond_to?(:optionals) && node.parameters.optionals
-					node.parameters.optionals.each do |param|
-						name = param.name
-						# For optional parameters, make the documented type optional if not already:
-						base_type = doc_types[name.to_s] || ::RBS::Parser.parse_type("untyped")
-						type = make_type_optional_if_needed(base_type)
-						
-						params << ::RBS::Types::Function::Param.new(
-							type: type,
-							name: name.to_sym
-						)
-					end
-				end
-				
-				# Handle rest parameter (*args):
-				if node.parameters.respond_to?(:rest) && node.parameters.rest
-					rest_param = node.parameters.rest
-					name = rest_param.respond_to?(:name) && rest_param.name ? rest_param.name : :args
-					base_type = doc_types[name.to_s] || ::RBS::Parser.parse_type("untyped")
-					# Rest parameters should be `Array[T]`:
-					array_type = ::RBS::Types::ClassInstance.new(
-						name: ::RBS::TypeName.new(name: :Array, namespace: ::RBS::Namespace.empty),
-						args: [base_type],
-						location: nil
-					)
-					
-					params << ::RBS::Types::Function::Param.new(
-						type: array_type,
-						name: name.to_sym
-					)
-				end
-				
-				params
-			end
-			
-			# Extract keyword arguments from @option tags and AST.
+			# Extract keyword arguments from @option tags.
 			def extract_keyword_arguments(definition, index)
-				# Try AST-based extraction first:
-				if ast_keywords = extract_keyword_arguments_from_ast(definition)
-					return ast_keywords
-				end
-				
-				# Fall back to documentation-based extraction:
 				documentation = definition.documentation
 				return { required: {}, optional: {} } unless documentation
 				
@@ -376,56 +308,6 @@ module Decode
 				keywords
 			end
 			
-			# Extract keyword arguments from the Prism AST node.
-			# @parameter definition [Definition] The method definition with AST node.
-			# @returns [Hash] Hash with :required and :optional keyword arguments, or nil if no AST.
-			def extract_keyword_arguments_from_ast(definition)
-				node = definition.node
-				return nil unless node&.respond_to?(:parameters) && node.parameters
-				
-				required = {}
-				optional = {}
-				doc_types = extract_documented_parameter_types(definition)
-				
-				# Handle keyword parameters:
-				if node.parameters.respond_to?(:keywords) && node.parameters.keywords
-					node.parameters.keywords.each do |param|
-						name = param.name
-						base_type = doc_types[name.to_s] || ::RBS::Parser.parse_type("untyped")
-						
-						if param.respond_to?(:value) && param.value
-							# Has default value - optional keyword:
-							type = make_type_optional_if_needed(base_type)
-							optional[name.to_sym] = type
-						else
-							# No default value - required keyword:
-							required[name.to_sym] = base_type
-						end
-					end
-				end
-				
-				# Handle keyword rest parameter (**kwargs):
-				if node.parameters.respond_to?(:keyword_rest) && node.parameters.keyword_rest
-					rest_param = node.parameters.keyword_rest
-					if rest_param.respond_to?(:name) && rest_param.name
-						name = rest_param.name
-						base_type = doc_types[name.to_s] || ::RBS::Parser.parse_type("untyped")
-						# Keyword rest should be `Hash[Symbol, T]`:
-						hash_type = ::RBS::Types::ClassInstance.new(
-							name: ::RBS::TypeName.new(name: :Hash, namespace: ::RBS::Namespace.empty),
-							args: [
-								::RBS::Types::ClassInstance.new(name: ::RBS::TypeName.new(name: :Symbol, namespace: ::RBS::Namespace.empty), args: [], location: nil),
-								base_type
-							],
-							location: nil
-						)
-						optional[name.to_sym] = hash_type
-					end
-				end
-				
-				{ required: required, optional: optional }
-			end
-			
 			# Extract documented parameter types into a hash for lookup.
 			# @parameter definition [Definition] The method definition.
 			# @returns [Hash] Map of parameter name to RBS type.
@@ -450,20 +332,6 @@ module Decode
 				
 				doc_types
 			end
-			
-			# Make a type optional if it's not already nullable.
-			# @parameter type [RBS::Types::t] The base type.
-			# @returns [RBS::Types::t] The optionally-nullable type.
-			def make_type_optional_if_needed(type)
-				return type if Type.nullable?(type)
-				
-				# Create a union with nil to make it optional:
-				::RBS::Types::Union.new(
-					types: [type, ::RBS::Types::Bases::Nil.new(location: nil)],
-					location: nil
-				)
-			end
-			
 			
 			# Extract block type from method documentation.
 			def extract_block_type(definition, index)
