@@ -15,12 +15,12 @@ $ bundle add decode
 `decode` turns your source code into a kind of database with rich access to definitions, segments and associated comments. Use ruby:`Decode::Index` to build an index of your project by loading in source files:
 
 ~~~ ruby
-require 'decode/index'
+require "decode/index"
 
 index = Decode::Index.new
 
 # Load all Ruby files into the index:
-index.update(Dir['**/*.rb'])
+index.update(Dir["**/*.rb"])
 ~~~
 
 Once you've done this, you can print out all the definitions from your project:
