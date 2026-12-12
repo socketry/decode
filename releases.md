@@ -1,5 +1,9 @@
 # Releases
 
+## Unreleased
+
+  - Support Prism 2, which removed `ParseResult#attach_comments!`. Comments are now associated with definitions by decode itself, which works with both Prism 1.x and 2.x.
+
 ## v0.28.0
 
   - Add support for indexing methods inside `Struct.new` and `Data.define` assignment blocks.
