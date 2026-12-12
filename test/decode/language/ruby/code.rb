@@ -31,4 +31,38 @@ describe Decode::Language::Ruby do
 		
 		expect(rewriter.apply.join).to be(:include?, "[Tuple]([String], [Integer])")
 	end
+	
+	with "calls on receivers which can't be resolved to a reference" do
+		def extract(text)
+			index.update([path])
+			
+			language.code_for(text, index).extract
+		end
+		
+		it "ignores calls on an instance variable" do
+			expect(extract("@x.bar")).to be == []
+		end
+		
+		it "ignores calls on a string literal" do
+			expect(extract("\"x\".upcase")).to be == []
+		end
+		
+		it "ignores calls on an integer literal" do
+			expect(extract("1.times")).to be == []
+		end
+		
+		it "ignores nested calls on an unresolvable receiver" do
+			expect(extract("@x.foo.bar")).to be == []
+		end
+		
+		it "ignores constant paths with an unresolvable parent" do
+			expect(extract("@x::String.new")).to be == []
+		end
+		
+		it "still extracts constants from the arguments" do
+			matches = extract("@x.bar(String, Integer)")
+			
+			expect(matches.map{|match| match.definition.name}).to be == [:String, :Integer]
+		end
+	end
 end

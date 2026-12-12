@@ -58,19 +58,6 @@ module Decode
 				@lexical_path ||= self.split(@identifier)
 			end
 			
-			# Calculate the priority of a definition for matching.
-			# @parameter definition [String] The definition to check.
-			# @parameter prefix [String] The prefix to match against.
-			def priority(definition, prefix)
-				if prefix.nil?
-					return 1
-				elsif definition.start_with?(prefix)
-					return 0
-				else
-					return 2
-				end
-			end
-			
 			# Find the best matching definition from a list.
 			# @parameter definitions [Array(Definition)] The definitions to choose from.
 			# @returns [Definition?] The best matching definition, if any.

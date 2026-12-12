@@ -3,6 +3,9 @@
 ## Unreleased
 
   - Support Prism 2, which removed `ParseResult#attach_comments!`. Comments are now associated with definitions by decode itself, which works with both Prism 1.x and 2.x.
+  - Fix `Language::Ruby::Code#extract` raising `ArgumentError` for method calls on receivers which can't be resolved to a reference (e.g. `@x.bar`, `"x".upcase`, `1.times`); such calls are now skipped.
+  - Fix `Languages#freeze`, which previously did nothing; it now freezes the named and extension maps and returns `self`.
+  - Remove the unused `Language::Ruby::Block` and `Language::Ruby::Function` definition classes (not created by the parser since the migration to Prism), along with other dead code including `Language::Reference#priority` and the broken `Language::Ruby::Method#convert(:attribute)`.
 
 ## v0.28.0
 

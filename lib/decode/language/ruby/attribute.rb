@@ -13,12 +13,7 @@ module Decode
 				# The short form of the attribute.
 				# e.g. `attr :value`.
 				def short_form
-					case @node&.type
-					when :block_node
-						"#{@name} { ... }"
-					else
-						@node&.location&.slice || @name
-					end
+					@node&.location&.slice || @name
 				end
 				
 				# Generate a long form representation of the attribute.

@@ -9,11 +9,9 @@ require_relative "../../scope"
 
 require_relative "alias"
 require_relative "attribute"
-require_relative "block"
 require_relative "call"
 require_relative "class"
 require_relative "constant"
-require_relative "function"
 require_relative "method"
 require_relative "module"
 
@@ -41,14 +39,6 @@ module Decode
 				
 				# @attribute [Hash] Cache for definition lookups.
 				attr :definitions
-				
-				# Parse the source code using Prism.
-				# @parameter source [Source] The source to parse.
-				# @returns [untyped] The parsed syntax tree.
-				def parse_source(source)
-					text = source.read
-					return ::Prism.parse(text)
-				end
 				
 				# Extract definitions from the given input file.
 				# @parameter source [Source] The source file to parse.
@@ -423,14 +413,6 @@ module Decode
 					return adjacent_comments
 				end
 				
-				# Assign a definition to a parent scope.
-				# @parameter parent [Definition?] The parent definition.
-				# @parameter definition [Definition] The definition to assign.
-				def assign_definition(parent, definition)
-					parent_definitions = @definitions[parent] ||= {}
-					parent_definitions[definition.name] = definition
-				end
-				
 				# Look up a definition in the parent scope.
 				# @parameter parent [Definition?] The parent definition.
 				# @parameter name [Symbol] The definition name to look up.
@@ -484,8 +466,6 @@ module Decode
 							return argument.unescaped.to_sym
 						when :call_node
 							return argument.name
-						when :block_node
-							return node.name
 						end
 					end
 					
@@ -530,8 +510,6 @@ module Decode
 						"self"
 					when :constant_read_node
 						node.name.to_s
-					when :constant_path_node
-						nested_name_for(node)
 					end
 				end
 				
@@ -649,15 +627,6 @@ module Decode
 						end
 						
 						yield current_segment if current_segment
-					else
-						# One top level segment:
-						segment = Segment.new(
-							[],
-							@language,
-							node
-						)
-						
-						yield segment
 					end
 				end
 			end
