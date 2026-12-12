@@ -81,8 +81,10 @@ bundle exec sus
 To make a new release:
 
 ``` shell
-bundle exec bake gem:release:patch # or minor or major
+bundle exec bake gem:github:release:patch # or minor or major
 ```
+
+See [bake-gem-github](https://github.com/socketry/bake-gem-github) for setup and release instructions.
 
 ### Developer Certificate of Origin
 
