@@ -16,13 +16,28 @@ Please see the [project documentation](https://socketry.github.io/decode/) for m
 
   - [Documentation Coverage](https://socketry.github.io/decode/guides/documentation-coverage/index) - This guide explains how to test and monitor documentation coverage in your Ruby projects using the Decode gem's built-in bake tasks.
 
-  - [Extract Symbols](https://socketry.github.io/decode/guides/extract-symbols/index) - This example demonstrates how to extract symbols using the index. An instance of <code class="language-ruby">Decode::Index</code> is used for loading symbols from source code files. These symbols are available as a flat list and as a trie structure. You can look up specific symbols using a reference using <code class="language-ruby">Decode::Index\#lookup</code>.
+  - [Extract Symbols](https://socketry.github.io/decode/guides/extract-symbols/index) - This example demonstrates how to extract symbols using the index. An instance of ruby:`Decode::Index` is used for loading symbols from source code files. These symbols are available as a flat list and as a trie structure. You can look up specific symbols using a reference using ruby:`Decode::Index#lookup`.
 
   - [Ruby Documentation](https://socketry.github.io/decode/guides/ruby-documentation/index) - This guide covers documentation practices and pragmas supported by the Decode gem for documenting Ruby code. These pragmas provide structured documentation that can be parsed and used to generate API documentation and achieve complete documentation coverage.
 
 ## Releases
 
 Please see the [project releases](https://socketry.github.io/decode/releases/index) for all releases.
+
+### v0.31.0
+
+  - Support Prism 2, which removed `ParseResult#attach_comments!`. Comments are now associated with definitions by decode itself, which works with both Prism 1.x and 2.x.
+  - Fix `Language::Ruby::Code#extract` raising `ArgumentError` for method calls on receivers which can't be resolved to a reference (e.g. `@x.bar`, `"x".upcase`, `1.times`); such calls are now skipped.
+  - Fix `Languages#freeze`, which previously did nothing; it now freezes the named and extension maps and returns `self`.
+  - Remove the unused `Language::Ruby::Block` and `Language::Ruby::Function` definition classes (not created by the parser since the migration to Prism), along with other dead code including `Language::Reference#priority` and the broken `Language::Ruby::Method#convert(:attribute)`.
+  - `RBS::Method#parameters` and `RBS::Method#keyword_arguments` now return the required positional parameters and the required/optional keywords of the generated signature, rather than a separate interpretation of the method definition (which made optional parameters nullable, wrapped `*rest` in `Array[T]` and `**options` in `Hash[Symbol, T]`, and ignored the definition when it had no parameters).
+  - Fix tags which don't match their pattern (e.g. `@parameter x` without a type) adding a `String` or `nil` child to the documentation; the tag and all of its nested lines are now ignored.
+  - Fix `Language::Ruby::Constant#qualified_name` (and `#nested_name`, `#inspect`), which previously ignored the constant's name (e.g. `Widget::::` instead of `Widget::SECONDS_PER_DAY`).
+  - Fix methods defined inside `class << self` inheriting the `private`/`protected` visibility of the enclosing class; a singleton class body now starts public, and visibility changes inside it no longer leak out.
+  - Fix `Language::Ruby::Definition#text` keeping the leading indentation of nested single-line definitions.
+  - `Language::Ruby::Code#extract` now links constant paths such as `Outer::Inner` and `::Outer::Inner`.
+  - Fix `Language::Reference#to_s` including the language object rather than its name (e.g. `{ruby Foo::Bar}`).
+  - Fix the RBS generator dropping an anonymous keyword rest parameter (`**`), which is now emitted as `**untyped options`.
 
 ### v0.28.0
 
