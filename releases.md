@@ -7,6 +7,13 @@
   - Fix `Languages#freeze`, which previously did nothing; it now freezes the named and extension maps and returns `self`.
   - Remove the unused `Language::Ruby::Block` and `Language::Ruby::Function` definition classes (not created by the parser since the migration to Prism), along with other dead code including `Language::Reference#priority` and the broken `Language::Ruby::Method#convert(:attribute)`.
   - `RBS::Method#parameters` and `RBS::Method#keyword_arguments` now return the required positional parameters and the required/optional keywords of the generated signature, rather than a separate interpretation of the method definition (which made optional parameters nullable, wrapped `*rest` in `Array[T]` and `**options` in `Hash[Symbol, T]`, and ignored the definition when it had no parameters).
+  - Fix tags which don't match their pattern (e.g. `@parameter x` without a type) adding a `String` or `nil` child to the documentation; the tag and all of its nested lines are now ignored.
+  - Fix `Language::Ruby::Constant#qualified_name` (and `#nested_name`, `#inspect`), which previously ignored the constant's name (e.g. `Widget::::` instead of `Widget::SECONDS_PER_DAY`).
+  - Fix methods defined inside `class << self` inheriting the `private`/`protected` visibility of the enclosing class; a singleton class body now starts public, and visibility changes inside it no longer leak out.
+  - Fix `Language::Ruby::Definition#text` keeping the leading indentation of nested single-line definitions.
+  - `Language::Ruby::Code#extract` now links constant paths such as `Outer::Inner` and `::Outer::Inner`.
+  - Fix `Language::Reference#to_s` including the language object rather than its name (e.g. `{ruby Foo::Bar}`).
+  - Fix the RBS generator dropping an anonymous keyword rest parameter (`**`), which is now emitted as `**untyped options`.
 
 ## v0.28.0
 

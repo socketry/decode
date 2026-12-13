@@ -19,4 +19,31 @@ describe Decode::Language::Ruby::Constant do
 			expect(definition.long_form).to be == "SECONDS_PER_DAY"
 		end
 	end
+	
+	with "a top level constant" do
+		let(:constant) {language.definitions_for("SECONDS_PER_DAY = 86400").first}
+		
+		it "has a nested name" do
+			expect(constant.nested_name).to be == "::SECONDS_PER_DAY"
+		end
+		
+		it "has a qualified name" do
+			expect(constant.qualified_name).to be == "SECONDS_PER_DAY"
+			expect(constant.inspect).to be == "#<Decode::Language::Ruby::Constant SECONDS_PER_DAY>"
+		end
+	end
+	
+	with "constants nested in a class" do
+		let(:text) {"module Outer\n\tclass Widget\n\t\tLIMIT = 10\n\t\tSECONDS_PER_DAY = 86400\n\tend\nend\n"}
+		let(:constants) {language.definitions_for(text).select{|definition| definition.is_a?(subject)}}
+		
+		it "has a nested name" do
+			expect(constants.map(&:nested_name)).to be == ["::LIMIT", "::SECONDS_PER_DAY"]
+		end
+		
+		it "has a unique qualified name" do
+			expect(constants.map(&:qualified_name)).to be == ["Outer::Widget::LIMIT", "Outer::Widget::SECONDS_PER_DAY"]
+			expect(constants.last.to_s).to be == "#<Decode::Language::Ruby::Constant Outer::Widget::SECONDS_PER_DAY>"
+		end
+	end
 end

@@ -78,7 +78,8 @@ module Decode
 								traverse(argument_node, into)
 							end
 						end
-					when :constant_read_node
+					when :constant_read_node, :constant_path_node
+						# Calls don't traverse their receiver, so a constant path is only linked once (e.g. `Outer::Inner.build` links `build`):
 						if reference = Reference.from_const(node, @language)
 							if definition = @index.lookup(reference, relative_to: @relative_to)
 								expression = node.location

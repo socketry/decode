@@ -60,6 +60,46 @@ describe Decode::Language::Ruby do
 		end
 	end
 	
+	with "constant paths" do
+		let(:path) {File.expand_path(".fixtures/references.rb", __dir__)}
+		
+		def extract(text)
+			index.update([path])
+			
+			language.code_for(text, index).extract
+		end
+		
+		def links(text)
+			extract(text).map do |match|
+				[text[match.range], match.definition.qualified_name]
+			end
+		end
+		
+		it "links a nested constant" do
+			expect(links("Outer::Inner")).to be == [["Outer::Inner", "Outer::Inner"]]
+		end
+		
+		it "links a top level constant" do
+			expect(links("::Outer::Inner")).to be == [["::Outer::Inner", "Outer::Inner"]]
+		end
+		
+		it "links a constant path in the arguments of a call" do
+			expect(links("process(Outer::Inner)")).to be == [["Outer::Inner", "Outer::Inner"]]
+		end
+		
+		it "only links the call on a constant path once" do
+			expect(links("Outer::Inner.build")).to be == [["build", "Outer::Inner.build"]]
+		end
+		
+		it "ignores constant paths which can't be found in the index" do
+			expect(extract("Outer::Missing")).to be == []
+		end
+		
+		it "ignores constant paths with an unresolvable parent" do
+			expect(extract("@x::Inner")).to be == []
+		end
+	end
+	
 	with "calls on receivers which can't be resolved to a reference" do
 		def extract(text)
 			index.update([path])

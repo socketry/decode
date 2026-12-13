@@ -177,7 +177,7 @@ module Decode
       public def self.match: (String text) -> untyped
 
       # Parse a tag from a directive and text.
-      public def self.parse: (String directive, String text, Array[String] lines, Tags tags, ?Integer level) -> untyped
+      public def self.parse: (String directive, String text, Array[String] lines, Tags tags, ?Integer level) -> Tag?
 
       # Initialize a new tag.
       public def initialize: (String directive) -> void
@@ -199,8 +199,8 @@ module Decode
       # Parse documentation tags from lines.
       public def parse: (Array[String] lines, ?Integer level) { (Node | Text) -> void } -> void
 
-      # Ignore lines at the specified indentation level.
-      public def ignore: (Array[String] lines, ?Integer level) -> untyped
+      # Ignore all lines at (or nested deeper than) the specified indentation level.
+      public def ignore: (Array[String] lines, ?Integer level) -> void
     end
 
     # A structured comment.
@@ -574,7 +574,12 @@ module Decode
         public def short_form: () -> untyped
 
         # Generate a nested name for the constant.
+        # e.g. `::NAME`.
         public def nested_name: () -> untyped
+
+        # The qualified name of the constant, including any namespacing.
+        # e.g. `Barnyard::NAME`.
+        public def qualified_name: () -> String
 
         # The long form of the constant.
         # e.g. `NAME = "Alice"`.
@@ -606,7 +611,7 @@ module Decode
         # Check if this definition spans multiple lines.
         public def multiline?: () -> bool
 
-        # The source code associated with the definition.
+        # The source code associated with the definition, without the indentation of the first line.
         public def text: () -> String
 
         # Get the location of this definition.

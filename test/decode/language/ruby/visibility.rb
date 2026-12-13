@@ -107,4 +107,41 @@ describe Decode::Language::Ruby do
 			end
 		end
 	end
+	
+	with "singleton classes" do
+		let(:methods) do
+			language.definitions_for(text).select do |definition|
+				definition.is_a?(Decode::Language::Ruby::Method)
+			end
+		end
+		
+		def visibility_of(name)
+			methods.find{|method| method.name == name}.visibility
+		end
+		
+		with "a private section" do
+			let(:text) {"class Widget\n\tprivate\n\t\n\tclass << self\n\t\tdef create\n\t\tend\n\tend\n\t\n\tdef helper\n\tend\nend\n"}
+			
+			it "starts the singleton class body public" do
+				expect(visibility_of(:create)).to be == :public
+			end
+			
+			it "restores the visibility after the singleton class" do
+				expect(visibility_of(:helper)).to be == :private
+			end
+		end
+		
+		with "a visibility modifier inside the singleton class" do
+			let(:text) {"class Widget\n\tclass << self\n\t\tdef create\n\t\tend\n\t\t\n\t\tprotected\n\t\t\n\t\tdef build\n\t\tend\n\tend\n\t\n\tdef value\n\tend\nend\n"}
+			
+			it "applies within the singleton class" do
+				expect(visibility_of(:create)).to be == :public
+				expect(visibility_of(:build)).to be == :protected
+			end
+			
+			it "does not leak out of the singleton class" do
+				expect(visibility_of(:value)).to be == :public
+			end
+		end
+	end
 end

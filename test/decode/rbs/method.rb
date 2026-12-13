@@ -361,9 +361,24 @@ describe Decode::RBS::Method do
 				expect(function.rest_positionals.to_s).to be == "untyped args"
 			end
 			
+			it "names the anonymous keyword rest parameter" do
+				function = rbs_method.to_rbs_ast.overloads.first.method_type.type
+				
+				expect(function.rest_keywords.to_s).to be == "untyped options"
+				expect(rbs_method.to_rbs_ast.overloads.first.method_type.to_s).to be == "(*untyped args, **untyped options) -> untyped"
+			end
+			
 			it "has no parameters or keyword arguments" do
 				expect(rbs_method.parameters).to be == []
 				expect(rbs_method.keyword_arguments).to be == {required: {}, optional: {}}
+			end
+		end
+		
+		with "no keywords" do
+			let(:rbs_method) {method_named(:strict)}
+			
+			it "has no keyword rest parameter" do
+				expect(rbs_method.to_rbs_ast.overloads.first.method_type.to_s).to be == "(untyped value) -> untyped"
 			end
 		end
 		
