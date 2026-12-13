@@ -1,6 +1,6 @@
 # Releases
 
-## Unreleased
+## v0.31.1
 
   - Publish gems without RubyGems certificate signing, using Sigstore and GitHub provenance attestations instead. (v0.31.0 was never published, because RubyGems rejected the gem's certificate chain without signatures.)
   - Support Prism 2, which removed `ParseResult#attach_comments!`. Comments are now associated with definitions by decode itself, which works with both Prism 1.x and 2.x.
