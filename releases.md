@@ -6,6 +6,7 @@
   - Fix `Language::Ruby::Code#extract` raising `ArgumentError` for method calls on receivers which can't be resolved to a reference (e.g. `@x.bar`, `"x".upcase`, `1.times`); such calls are now skipped.
   - Fix `Languages#freeze`, which previously did nothing; it now freezes the named and extension maps and returns `self`.
   - Remove the unused `Language::Ruby::Block` and `Language::Ruby::Function` definition classes (not created by the parser since the migration to Prism), along with other dead code including `Language::Reference#priority` and the broken `Language::Ruby::Method#convert(:attribute)`.
+  - `RBS::Method#parameters` and `RBS::Method#keyword_arguments` now return the required positional parameters and the required/optional keywords of the generated signature, rather than a separate interpretation of the method definition (which made optional parameters nullable, wrapped `*rest` in `Array[T]` and `**options` in `Hash[Symbol, T]`, and ignored the definition when it had no parameters).
 
 ## v0.28.0
 

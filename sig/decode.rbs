@@ -885,14 +885,14 @@ module Decode
       # Extract method signatures from the method definition.
       public def signatures: () -> Array
 
-      # Extract keyword arguments from the method definition.
-      public def keyword_arguments: () -> Hash
+      # Extract keyword arguments from the method definition, as they appear in the generated signature.
+      public def keyword_arguments: () -> Hash[Symbol, Hash[Symbol, ::RBS::Types::t]]
 
       # Extract return type from the method definition.
       public def return_type: () -> ::RBS::Types::t
 
-      # Extract parameters from the method definition.
-      public def parameters: () -> Array
+      # Extract the required positional parameters from the method definition, as they appear in the generated signature.
+      public def parameters: () -> Array[::RBS::Types::Function::Param]
 
       # Convert the method definition to RBS AST
       public def to_rbs_ast: (?untyped index) -> untyped
@@ -905,23 +905,20 @@ module Decode
       # Extract return type from method documentation.
       private def extract_return_type: (untyped definition, untyped index) -> untyped
 
+      # Build the function type used for the generated signature, from the AST if available, otherwise from the documentation.
+      private def function_type: (?Index? index) -> ::RBS::Types::Function
+
+      # Build a function type from `@parameter` and `@option` documentation, for definitions without an AST node.
+      private def build_function_type_from_documentation: (Definition definition, Index? index) -> ::RBS::Types::Function
+
       # Extract parameter types from method documentation.
       private def extract_parameters: (untyped definition, untyped index) -> untyped
 
-      # Extract parameter information from the Prism AST node.
-      private def extract_parameters_from_ast: (Definition definition) -> Array
-
-      # Extract keyword arguments from @option tags and AST.
+      # Extract keyword arguments from @option tags.
       private def extract_keyword_arguments: (untyped definition, untyped index) -> untyped
-
-      # Extract keyword arguments from the Prism AST node.
-      private def extract_keyword_arguments_from_ast: (Definition definition) -> Hash
 
       # Extract documented parameter types into a hash for lookup.
       private def extract_documented_parameter_types: (Definition definition) -> Hash
-
-      # Make a type optional if it's not already nullable.
-      private def make_type_optional_if_needed: (RBS::Types::t type) -> RBS::Types::t
 
       # Extract block type from method documentation.
       private def extract_block_type: (untyped definition, untyped index) -> untyped
