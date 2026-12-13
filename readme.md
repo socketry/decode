@@ -24,8 +24,9 @@ Please see the [project documentation](https://socketry.github.io/decode/) for m
 
 Please see the [project releases](https://socketry.github.io/decode/releases/index) for all releases.
 
-### v0.31.0
+### v0.31.1
 
+  - Publish gems without RubyGems certificate signing, using Sigstore and GitHub provenance attestations instead. (v0.31.0 was never published, because RubyGems rejected the gem's certificate chain without signatures.)
   - Support Prism 2, which removed `ParseResult#attach_comments!`. Comments are now associated with definitions by decode itself, which works with both Prism 1.x and 2.x.
   - Fix `Language::Ruby::Code#extract` raising `ArgumentError` for method calls on receivers which can't be resolved to a reference (e.g. `@x.bar`, `"x".upcase`, `1.times`); such calls are now skipped.
   - Fix `Languages#freeze`, which previously did nothing; it now freezes the named and extension maps and returns `self`.

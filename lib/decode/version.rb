@@ -5,5 +5,5 @@
 
 module Decode
 	# @constant [String] The version of the gem.
-	VERSION = "0.31.0"
+	VERSION = "0.31.1"
 end
