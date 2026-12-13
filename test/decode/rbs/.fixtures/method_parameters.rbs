@@ -4,7 +4,10 @@ class Parameters
   public def process: (String first, ?Integer second, *Symbol rest, mode: Symbol, ?verbose: bool, **String options) { (String item) -> void } -> Array[String]
 
   # Accept anything, anonymously.
-  public def anything: (*untyped args) -> untyped
+  public def anything: (*untyped args, **untyped options) -> untyped
+
+  # Accept a value, but no keywords.
+  public def strict: (untyped value) -> untyped
 
   # Takes no arguments, despite the documentation.
   public def nothing: () -> untyped

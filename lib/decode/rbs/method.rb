@@ -166,11 +166,12 @@ module Decode
 						end
 					end
 					
-					# Handle keyword rest parameter (**kwargs):
+					# Handle keyword rest parameter (**kwargs), but not `**nil` or `...`:
 					if node.parameters.respond_to?(:keyword_rest) && node.parameters.keyword_rest
 						rest_param = node.parameters.keyword_rest
-						if rest_param.respond_to?(:name) && rest_param.name
-							name = rest_param.name
+						if rest_param.type == :keyword_rest_parameter_node
+							# An anonymous keyword rest parameter (**) is named `options`:
+							name = rest_param.name || :options
 							base_type = doc_types[name.to_s] || ::RBS::Parser.parse_type("untyped")
 							
 							keyword_rest = ::RBS::Types::Function::Param.new(

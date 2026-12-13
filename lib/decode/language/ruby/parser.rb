@@ -135,8 +135,11 @@ module Decode
 							
 							yield definition
 							
+							# The body of a singleton class starts with public visibility:
 							if body = node.body
-								walk_definitions(body, definition, source, &block)
+								with_visibility do
+									walk_definitions(body, definition, source, &block)
+								end
 							end
 						end
 					when :def_node

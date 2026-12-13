@@ -41,6 +41,7 @@ module Decode
 			# @parameter lines [Array(String)] The remaining lines.
 			# @parameter tags [Tags] The tags parser.
 			# @parameter level [Integer] The indentation level.
+			# @returns [Tag?] The parsed tag, or `nil` if the text does not match the tag's pattern.
 			def self.parse(directive, text, lines, tags, level = 0)
 				if match = self.match(text)
 					node = self.build(directive, match)
@@ -53,6 +54,8 @@ module Decode
 				else
 					# Consume all nested nodes:
 					tags.ignore(lines, level + 1)
+					
+					return nil
 				end
 			end
 			

@@ -52,9 +52,6 @@ module Decode
 				documentation.children&.each do |child|
 					if child.is_a?(Decode::Comment::Text)
 						comment_lines << child.line.strip
-					elsif !child.is_a?(Decode::Comment::Tag)
-						# Handle other text-like nodes
-						comment_lines << child.to_s.strip if child.respond_to?(:to_s)
 					end
 				end
 				

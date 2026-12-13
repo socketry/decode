@@ -17,8 +17,7 @@ describe Decode::Language::Reference do
 	end
 	
 	it "can generate a string representation" do
-		expect(reference.to_s).to be(:start_with?, "{")
-		expect(reference.to_s).to be(:end_with?, " Foo::Bar}")
+		expect(reference.to_s).to be == "{generic Foo::Bar}"
 	end
 	
 	it "can generate a debug representation" do

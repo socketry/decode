@@ -22,6 +22,10 @@ class Parameters
 	def anything(*, **)
 	end
 	
+	# Accept a value, but no keywords.
+	def strict(value, **nil)
+	end
+	
 	# Takes no arguments, despite the documentation.
 	# @parameter value [String] A parameter which does not exist.
 	def nothing

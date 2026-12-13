@@ -21,7 +21,7 @@ module Decode
 			
 			# Generate a string representation of the reference.
 			def to_s
-				"{#{self.language} #{self.identifier}}"
+				"{#{self.language.name} #{self.identifier}}"
 			end
 			
 			# Generate a debug representation of the reference.

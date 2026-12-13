@@ -37,5 +37,41 @@ describe Decode::Comment::Tags do
 			expect(documentation.children?).to be == false
 			expect(documentation.text).to be == ["The text after."]
 		end
+		
+		it "only adds nodes as children" do
+			expect(documentation.children).to have_attributes(size: be == 1)
+			expect(documentation.children.first).to be_a(Decode::Comment::Text)
+			expect(documentation.children.first.line).to be == "The text after."
+		end
+		
+		with "no nested lines" do
+			let(:comments) {["@parameter item", "The text after."]}
+			
+			it "only adds nodes as children" do
+				expect(documentation.children.map(&:class)).to be == [Decode::Comment::Text]
+				expect(documentation.text).to be == ["The text after."]
+			end
+		end
+		
+		with "multiple nested lines" do
+			let(:comments) {["@parameter item", "\tThe item.", "\tMore about the item.", "\t\tEven more.", "The text after."]}
+			
+			it "ignores all nested lines" do
+				expect(documentation.children.map(&:class)).to be == [Decode::Comment::Text]
+				expect(documentation.text).to be == ["The text after."]
+			end
+		end
+		
+		with "nested inside another tag" do
+			let(:comments) {["@yields {|item| ...}", "\t@parameter item", "\t\tThe item.", "\t@parameter other [String] The other.", "The text after."]}
+			
+			it "ignores the nested tag and keeps its siblings" do
+				yields = documentation.children.first
+				expect(yields).to be_a(Decode::Comment::Yields)
+				expect(yields.children.map(&:class)).to be == [Decode::Comment::Parameter]
+				expect(yields.children.first.name).to be == "other"
+				expect(documentation.text).to be == ["The text after."]
+			end
+		end
 	end
 end

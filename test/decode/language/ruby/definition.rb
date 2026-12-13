@@ -60,4 +60,23 @@ describe Decode::Language::Ruby::Definition do
 			expect(definition.text).to be == "def perimeter\n\tsize * 4\nend"
 		end
 	end
+	
+	with "nested single and multi-line definitions" do
+		let(:text) {"class Widget\n\tdef self.build = new\n\t\n\tdef perimeter\n\t\tsize * 4\n\tend\nend\n"}
+		let(:definitions) {language.definitions_for(text).to_a}
+		
+		it "has single line text without indentation" do
+			definition = find(:build)
+			
+			expect(definition).not.to be(:multiline?)
+			expect(definition.text).to be == "def self.build = new"
+		end
+		
+		it "has multi-line text without indentation" do
+			definition = find(:perimeter)
+			
+			expect(definition).to be(:multiline?)
+			expect(definition.text).to be == "def perimeter\n\tsize * 4\nend"
+		end
+	end
 end

@@ -54,24 +54,20 @@ module Decode
 					@node.location.start_line != @node.location.end_line
 				end
 				
-				# The source code associated with the definition.
+				# The source code associated with the definition, without the indentation of the first line.
 				# @returns [String]
 				def text
 					location = @node.location
 					source_text = location.slice_lines
 					lines = source_text.split("\n")
 					
-					if lines.count == 1
-						return lines.first
-					else
-						# Get the indentation from the first line of the node in the original source
-						if indentation = source_text[/\A\s+/]
-							# Remove the base indentation from all lines
-							lines.each{|line| line.sub!(indentation, "")}
-						end
-						
-						return lines.join("\n")
+					# Get the indentation from the first line of the node in the original source:
+					if indentation = source_text[/\A\s+/]
+						# Remove the base indentation from all lines:
+						lines.each{|line| line.sub!(indentation, "")}
 					end
+					
+					return lines.join("\n")
 				end
 				
 				# Get the location of this definition.

@@ -60,10 +60,10 @@ module Decode
 						
 						# @type var klass: _Directive?
 						if klass = @directives[directive]
-							yield klass.parse(
-								directive, remainder,
-								lines, self, level
-							)
+							# A tag which doesn't match its pattern is ignored (along with its nested lines):
+							if node = klass.parse(directive, remainder, lines, self, level)
+								yield node
+							end
 						else
 							# Ignore unknown directive.
 						end
@@ -75,11 +75,12 @@ module Decode
 				end
 			end
 			
-			# Ignore lines at the specified indentation level.
+			# Ignore all lines at (or nested deeper than) the specified indentation level.
 			# @parameter lines [Array(String)] The lines to ignore.
 			# @parameter level [Integer] The indentation level.
+			# @returns [void] Removes the ignored lines from `lines`.
 			def ignore(lines, level = 0)
-				if line = lines.first
+				while line = lines.first
 					# Is it at the right indentation level:
 					return unless valid_indentation?(line, level)
 					

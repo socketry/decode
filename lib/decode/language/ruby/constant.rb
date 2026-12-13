@@ -17,8 +17,22 @@ module Decode
 				end
 				
 				# Generate a nested name for the constant.
+				# e.g. `::NAME`.
 				def nested_name
-					"::#{@name}"
+					"::#{self.name}"
+				end
+				
+				# The qualified name of the constant, including any namespacing.
+				# e.g. `Barnyard::NAME`.
+				# @returns [String]
+				def qualified_name
+					@qualified_name ||= begin
+						if @parent
+							@parent.qualified_name + self.nested_name
+						else
+							self.name.to_s
+						end
+					end
 				end
 				
 				# The long form of the constant.
