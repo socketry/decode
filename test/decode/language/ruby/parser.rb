@@ -307,6 +307,24 @@ describe Decode::Language::Ruby do
 		end
 	end
 	
+	with "segments without leading comments" do
+		let(:path) {File.expand_path(".fixtures/uncommented_segments.rb", __dir__)}
+		
+		it "can extract segments" do
+			expect(segments.size).to be == 2
+		end
+		
+		it "starts a segment without comments" do
+			expect(segments[0].comments).to be == []
+			expect(segments[0].code).to be == "shape = Shape.new\nshape.resize(10)"
+		end
+		
+		it "starts a new segment for the next comment" do
+			expect(segments[1].comments).to be == ["Then we draw it:"]
+			expect(segments[1].code).to be == "shape.draw"
+		end
+	end
+	
 	with "block" do
 		let(:path) {File.expand_path(".fixtures/block.rb", __dir__)}
 		

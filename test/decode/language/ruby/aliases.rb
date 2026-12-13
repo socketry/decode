@@ -61,5 +61,17 @@ describe Decode::Language::Ruby do
 			expect(alias_def.short_form).to be == "alias new_method original_method"
 			expect(alias_def.long_form).to be == "alias new_method original_method"
 		end
+		
+		it "should be an alias of the original method" do
+			definitions = language.definitions_for(source).to_a
+			alias_def = definitions.find do |definition|
+				definition.is_a?(Decode::Language::Ruby::Alias) && definition.name == :new_method
+			end
+			
+			expect(alias_def).to be(:alias?)
+			expect(alias_def.aliased_name).to be == :original_method
+			expect(alias_def).not.to be(:coverage_relevant?)
+			expect(alias_def.to_s).to be == "Decode::Language::Ruby::Alias new_method -> original_method"
+		end
 	end
 end
